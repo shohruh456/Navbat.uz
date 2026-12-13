@@ -1,0 +1,165 @@
+{
+  "info": {
+    "name": "Navbat - Staff Available Slots API",
+    "_postman_id": "a7b4f920-6c5d-4c8f-8e7b-1b9c5e3a2026",
+    "description": "Postman collection for Navbat staff available time slots calculation, booking creation, and working hours management.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "staffId",
+      "value": "1"
+    },
+    {
+      "key": "serviceId",
+      "value": "3"
+    },
+    {
+      "key": "date",
+      "value": "2026-12-20"
+    }
+  ],
+  "item": [
+    {
+      "name": "List Staff & Services (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/staff",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "staff"]
+        }
+      }
+    },
+    {
+      "name": "Get Available Time Slots (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/staff/{{staffId}}/slots?date={{date}}&serviceId={{serviceId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "staff", "{{staffId}}", "slots"],
+          "query": [
+            { "key": "date", "value": "{{date}}" },
+            { "key": "serviceId", "value": "{{serviceId}}" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Slots - Invalid Date/Query (400)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/staff/{{staffId}}/slots?date=2026-02-30&serviceId=abc",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "staff", "{{staffId}}", "slots"],
+          "query": [
+            { "key": "date", "value": "2026-02-30" },
+            { "key": "serviceId", "value": "abc" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Slots - Staff Not Found (404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/staff/999/slots?date={{date}}&serviceId={{serviceId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "staff", "999", "slots"],
+          "query": [
+            { "key": "date", "value": "{{date}}" },
+            { "key": "serviceId", "value": "{{serviceId}}" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Create Booking (201 / 409 on conflict)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"serviceId\": 3,\n  \"date\": \"2026-12-20\",\n  \"startTime\": \"10:00\",\n  \"customerName\": \"Jasur Alimov\",\n  \"customerPhone\": \"+998901112233\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/staff/{{staffId}}/bookings",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "staff", "{{staffId}}", "bookings"]
+        }
+      }
+    },
+    {
+      "name": "Update Working Hours - Owner (200)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dayOfWeek\": 0,\n  \"isWorking\": true,\n  \"startTime\": \"10:00\",\n  \"endTime\": \"18:00\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/staff/{{staffId}}/working-hours",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "staff", "{{staffId}}", "working-hours"]
+        }
+      }
+    },
+    {
+      "name": "Update Working Hours - Unauthorized (401)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer invalid" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dayOfWeek\": 0,\n  \"isWorking\": true,\n  \"startTime\": \"10:00\",\n  \"endTime\": \"18:00\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/staff/{{staffId}}/working-hours",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "staff", "{{staffId}}", "working-hours"]
+        }
+      }
+    },
+    {
+      "name": "Update Working Hours - Forbidden (403)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-mock-role", "value": "customer" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dayOfWeek\": 0,\n  \"isWorking\": true,\n  \"startTime\": \"10:00\",\n  \"endTime\": \"18:00\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/staff/{{staffId}}/working-hours",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "staff", "{{staffId}}", "working-hours"]
+        }
+      }
+    }
+  ]
+}

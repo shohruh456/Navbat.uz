@@ -1,0 +1,156 @@
+{
+  "info": {
+    "name": "Navbat B2B2C Booking SaaS API",
+    "_postman_id": "c9f1e2a0-4d3b-4e9a-9f1a-202612110001",
+    "description": "Full Postman collection for Navbat: Auth (JWT+bcrypt), Public Booking Flow (/businesses/:slug, /staff/:id/slots, /bookings), and Owner Dashboard APIs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth - Login Owner (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.accessToken) pm.collectionVariables.set('token', json.accessToken);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"owner@chorsu-barber.uz\",\n  \"password\": \"password123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "2. Auth - Register Client (201)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Malika Karimova\",\n  \"email\": \"malika@example.uz\",\n  \"phone\": \"+998901234500\",\n  \"password\": \"secret123\",\n  \"role\": \"CLIENT\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "register"]
+        }
+      }
+    },
+    {
+      "name": "3. Auth - Me (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "me"]
+        }
+      }
+    },
+    {
+      "name": "4. Public - Get Business by Slug (200)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/businesses/chorsu-classic",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "businesses", "chorsu-classic"]
+        }
+      }
+    },
+    {
+      "name": "5. Public - Get Available Slots (200)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/staff/1/slots?date=2026-12-20&serviceId=3",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "staff", "1", "slots"],
+          "query": [
+            { "key": "date", "value": "2026-12-20" },
+            { "key": "serviceId", "value": "3" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. Public - Create Booking (201 / 409)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"businessId\": 1,\n  \"staffId\": 1,\n  \"serviceId\": 3,\n  \"customerName\": \"Sardorbek Valiyev\",\n  \"customerPhone\": \"+998901234567\",\n  \"bookingDate\": \"2026-12-20\",\n  \"startTime\": \"10:00\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "bookings"]
+        }
+      }
+    },
+    {
+      "name": "7. Dashboard - Stats (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/dashboard/stats",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "dashboard", "stats"]
+        }
+      }
+    },
+    {
+      "name": "8. Dashboard - List Bookings (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/dashboard/bookings?date=2026-12-20",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "dashboard", "bookings"],
+          "query": [{ "key": "date", "value": "2026-12-20" }]
+        }
+      }
+    },
+    {
+      "name": "9. Dashboard - Update Booking Status (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings/1/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "bookings", "1", "status"]
+        }
+      }
+    }
+  ]
+}
