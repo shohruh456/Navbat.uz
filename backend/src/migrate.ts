@@ -50,6 +50,14 @@ async function migrate(): Promise<void> {
            role = 'ADMIN'`,
       ['Navbat Administrator', adminEmail, '+998909990001', adminHash],
     );
+
+    await client.query(
+      'SELECT set_config($1, $2, false)',
+      ['navbat.seed_owner_email', ownerEmail],
+    );
+    await client.query(
+      readFileSync(join(process.cwd(), 'migrations', '003_seed_booking_catalog.sql'), 'utf8'),
+    );
   } finally {
     await client.end();
   }

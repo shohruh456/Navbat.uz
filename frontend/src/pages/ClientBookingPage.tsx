@@ -2,7 +2,6 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  LoaderCircle,
   MapPin,
   Phone,
   Scissors,
@@ -35,10 +34,12 @@ function getTashkentDate(offsetDays = 0): string {
 }
 
 export function ClientBookingPage() {
-  const { slug = 'chorsu-classic' } = useParams();
+  const { slug = 'ustoz-barber' } = useParams();
   const { t } = useI18n();
 
   const [business, setBusiness] = useState<Business | null>(null);
+  const [businessLoading, setBusinessLoading] = useState(true);
+  const [businessError, setBusinessError] = useState<string | null>(null);
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [selectedStaffId, setSelectedStaffId] = useState<number | null>(null);
@@ -55,11 +56,20 @@ export function ClientBookingPage() {
   const [confirmedBooking, setConfirmedBooking] = useState<BookingItem | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     setError(null);
+    setBusiness(null);
+    setStaffList([]);
+    setServices([]);
+    setSelectedStaffId(null);
+    setSelectedServiceId(null);
     setSelectedSlot(null);
+    setBusinessError(null);
+    setBusinessLoading(true);
     api
       .get<{ business: Business; staff: StaffMember[]; services: ServiceItem[] }>(
         `/businesses/${slug}`,
+        { signal: controller.signal },
       )
       .then((res) => {
         setBusiness(res.data.business);
@@ -68,10 +78,18 @@ export function ClientBookingPage() {
         setSelectedStaffId(res.data.staff[0]?.id ?? null);
         setSelectedServiceId(res.data.services[0]?.id ?? null);
       })
-      .catch((err) => {
-        setError(err.response?.data?.message ?? 'Failed to load business profile');
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        setBusinessError(
+          status === 404 ? t.businessNotFound : t.businessLoadFailed,
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBusinessLoading(false);
       });
-  }, [slug]);
+    return () => controller.abort();
+  }, [slug, t.businessNotFound]);
 
   const fetchSlots = async (staffId: number, targetDate: string, serviceId: number) => {
     setLoadingSlots(true);
@@ -133,29 +151,28 @@ export function ClientBookingPage() {
   const selectedStaff = staffList.find((s) => s.id === selectedStaffId);
 
   return (
-    <div className="min-h-screen pb-16">
+    <div className="navbat-booking min-h-screen pb-16">
       <Navbar />
 
       <main className="navbat-enter mx-auto mt-6 max-w-5xl px-4">
         {/* Hero Business Banner */}
-        <header className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8">
-          <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-orange-500/20 blur-3xl" />
+        <header className="relative mb-6 overflow-hidden rounded-3xl bg-slate-950 p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8">
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-400/30 bg-orange-500/15 px-3 py-1 text-xs font-semibold text-orange-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
                 <Sparkles className="h-3.5 w-3.5" /> {t.heroBadge}
               </span>
               <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {business?.name ?? '...'}
+                {business?.name ?? (businessLoading ? t.profileLoading : 'Navbat')}
               </h1>
               {business && (
                 <div className="mt-3 flex flex-wrap gap-4 text-sm text-slate-300">
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 text-orange-400" />
+                    <MapPin className="h-4 w-4 text-slate-300" />
                     {business.address}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <Phone className="h-4 w-4 text-orange-400" />
+                    <Phone className="h-4 w-4 text-slate-300" />
                     {business.phone}
                   </span>
                 </div>
@@ -164,17 +181,17 @@ export function ClientBookingPage() {
 
             <div className="flex max-w-md flex-wrap justify-end gap-2">
               {[
-                ['ustoz-barber', 'Barbershop'],
-                ['marvarid-salon', 'Beauty'],
-                ['nur-dental', 'Dental'],
-                ['shifo-massage', 'Massage'],
+                ['ustoz-barber', t.businessBarber],
+                ['marvarid-salon', t.businessBeauty],
+                ['nur-dental', t.businessDental],
+                ['shifo-massage', t.businessMassage],
               ].map(([businessSlug, label]) => (
                 <Link
                   key={businessSlug}
                   to={`/book/${businessSlug}`}
                   className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                     slug === businessSlug
-                      ? 'bg-orange-500 text-white shadow-md shadow-orange-500/30'
+                      ? 'bg-white text-slate-950 shadow-md'
                       : 'bg-white/10 text-slate-300 hover:bg-white/20'
                   }`}
                 >
@@ -185,12 +202,55 @@ export function ClientBookingPage() {
           </div>
         </header>
 
+        {businessLoading ? (
+          <div
+            className="grid gap-6 lg:grid-cols-3"
+            role="status"
+            aria-live="polite"
+            aria-label={t.profileLoading}
+          >
+            <section className="space-y-6 lg:col-span-2">
+              <div className="navbat-skeleton h-40 rounded-2xl" />
+              <div className="navbat-skeleton h-48 rounded-2xl" />
+              <div className="navbat-skeleton h-56 rounded-2xl" />
+            </section>
+            <div className="navbat-skeleton h-96 rounded-2xl" />
+          </div>
+        ) : businessError || !business ? (
+          <section
+            role="alert"
+            className="rounded-2xl border border-slate-300 bg-white p-6 text-center shadow-sm sm:p-10"
+          >
+            <h2 className="text-lg font-bold text-slate-950">
+              {businessError ?? t.businessLoadFailed}
+            </h2>
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">
+              {t.businessPickerPrompt}
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {[
+                ['ustoz-barber', t.businessBarber],
+                ['marvarid-salon', t.businessBeauty],
+                ['nur-dental', t.businessDental],
+                ['shifo-massage', t.businessMassage],
+              ].map(([businessSlug, label]) => (
+                <Link
+                  key={businessSlug}
+                  to={`/book/${businessSlug}`}
+                  className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
+                >
+                  {label}
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             {/* Step 1: Select Staff */}
             <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
               <h2 className="mb-3.5 flex items-center gap-2 text-base font-bold text-slate-900">
-                <User className="h-4 w-4 text-orange-600" /> {t.step1Master}
+                <User className="h-4 w-4 text-slate-800" /> {t.step1Master}
               </h2>
               <div className="grid gap-3 sm:grid-cols-3">
                 {staffList.map((member) => {
@@ -202,7 +262,7 @@ export function ClientBookingPage() {
                       onClick={() => setSelectedStaffId(member.id)}
                       className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition-all ${
                         active
-                          ? 'border-orange-500 bg-gradient-to-br from-orange-50 to-amber-50/70 shadow-sm ring-2 ring-orange-500/20'
+                          ? 'border-slate-950 bg-slate-100 shadow-sm ring-2 ring-slate-900/10'
                           : 'border-slate-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm'
                       }`}
                     >
@@ -212,7 +272,7 @@ export function ClientBookingPage() {
                             src={member.avatarUrl}
                             alt={member.name}
                             className={`h-10 w-10 rounded-full bg-slate-100 ring-2 ${
-                              active ? 'ring-orange-500' : 'ring-slate-200'
+                              active ? 'ring-slate-900' : 'ring-slate-200'
                             }`}
                           />
                         ) : (
@@ -238,7 +298,7 @@ export function ClientBookingPage() {
             {/* Step 2: Select Service */}
             <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
               <h2 className="mb-3.5 flex items-center gap-2 text-base font-bold text-slate-900">
-                <Scissors className="h-4 w-4 text-orange-600" /> {t.step2Service}
+                <Scissors className="h-4 w-4 text-slate-800" /> {t.step2Service}
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {services.map((svc) => {
@@ -250,7 +310,7 @@ export function ClientBookingPage() {
                       onClick={() => setSelectedServiceId(svc.id)}
                       className={`flex items-center justify-between gap-2 rounded-2xl border p-4 text-left transition-all ${
                         active
-                          ? 'border-orange-500 bg-gradient-to-br from-orange-50 to-amber-50/70 shadow-sm ring-2 ring-orange-500/20'
+                          ? 'border-slate-950 bg-slate-100 shadow-sm ring-2 ring-slate-900/10'
                           : 'border-slate-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm'
                       }`}
                     >
@@ -275,7 +335,7 @@ export function ClientBookingPage() {
             <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                  <Calendar className="h-4 w-4 text-orange-600" /> {t.step3DateTime}
+                  <Calendar className="h-4 w-4 text-slate-800" /> {t.step3DateTime}
                 </h2>
                 <input
                   type="date"
@@ -309,8 +369,8 @@ export function ClientBookingPage() {
                         onClick={() => setSelectedSlot(slot)}
                         className={`rounded-xl border py-2.5 text-sm font-bold transition-all ${
                           active
-                            ? 'scale-[1.02] border-orange-600 bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-md shadow-orange-500/25'
-                            : 'border-slate-200 bg-white text-slate-800 hover:border-orange-400 hover:bg-orange-50'
+                            ? 'scale-[1.02] border-slate-950 bg-slate-950 text-white shadow-md'
+                            : 'border-slate-200 bg-white text-slate-800 hover:border-slate-500 hover:bg-slate-100'
                         }`}
                       >
                         {slot}
@@ -346,13 +406,13 @@ export function ClientBookingPage() {
                 </div>
                 <div className="flex justify-between gap-2">
                   <span>{t.dateTimeLabel}</span>
-                  <span className="font-semibold text-orange-300">
+                  <span className="font-semibold text-white">
                     {date} · {selectedSlot ?? t.selectSlotHint}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-slate-700 pt-2.5 text-sm">
                   <span className="font-semibold text-slate-200">{t.totalLabel}</span>
-                  <span className="font-extrabold text-amber-400">
+                  <span className="font-extrabold text-white">
                     {selectedService
                       ? `${selectedService.priceUzs.toLocaleString()} ${t.currency}`
                       : '—'}
@@ -396,7 +456,7 @@ export function ClientBookingPage() {
               </div>
 
               {error && (
-                <p className="mt-3 rounded-xl bg-red-50 p-2.5 text-xs font-medium text-red-700">
+                <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium leading-5 text-red-800">
                   {error}
                 </p>
               )}
@@ -404,7 +464,7 @@ export function ClientBookingPage() {
               <button
                 type="submit"
                 disabled={!selectedSlot || submitting}
-                className="mt-4 w-full rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 py-3 text-sm font-bold text-white shadow-md shadow-orange-500/25 transition hover:from-orange-500 hover:to-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-4 w-full rounded-xl bg-slate-950 py-3 text-sm font-bold text-white shadow-md transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {submitting
                   ? t.bookingBtnLoading
@@ -415,6 +475,7 @@ export function ClientBookingPage() {
             </form>
           </aside>
         </div>
+        )}
       </main>
 
       {/* Confirmation Modal */}
@@ -432,7 +493,7 @@ export function ClientBookingPage() {
               <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 {t.bookingCode}
               </div>
-              <div className="mt-1 text-3xl font-extrabold tracking-wider text-amber-400">
+              <div className="mt-1 text-3xl font-extrabold tracking-wider text-white">
                 {confirmedBooking.bookingCode}
               </div>
               <div className="mt-2 text-sm font-medium text-slate-200">
@@ -443,7 +504,7 @@ export function ClientBookingPage() {
             <button
               type="button"
               onClick={() => setConfirmedBooking(null)}
-              className="mt-5 w-full rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 py-2.5 text-sm font-bold text-white hover:opacity-95"
+              className="mt-5 w-full rounded-xl bg-slate-950 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
             >
               {t.doneBtn}
             </button>

@@ -32,7 +32,7 @@ export function Navbar({ rightSlot }: { rightSlot?: React.ReactNode }) {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-6">
           <Link to="/book/ustoz-barber" className="flex items-center gap-2.5 group">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-base font-extrabold text-white shadow-md shadow-orange-500/25 transition group-hover:scale-105">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-base font-extrabold text-slate-950 transition group-hover:scale-105">
               N
             </span>
             <div>
@@ -58,7 +58,7 @@ export function Navbar({ rightSlot }: { rightSlot?: React.ReactNode }) {
                       : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 text-orange-400" />
+                  <Icon className="h-3.5 w-3.5 text-slate-300" />
                   {item.label}
                 </Link>
               );
@@ -77,7 +77,7 @@ export function Navbar({ rightSlot }: { rightSlot?: React.ReactNode }) {
                   to={item.to}
                   title={item.label}
                   className={`rounded-lg p-2 ${
-                    item.active ? 'bg-orange-500 text-white' : 'bg-white/10 text-slate-300'
+                    item.active ? 'bg-white text-slate-950' : 'bg-white/10 text-slate-300'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -95,7 +95,7 @@ export function Navbar({ rightSlot }: { rightSlot?: React.ReactNode }) {
                 onClick={() => setLang(code)}
                 className={`rounded-lg px-2 py-1 text-[11px] font-bold uppercase transition ${
                   lang === code
-                    ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm'
+                    ? 'bg-white text-slate-950 shadow-sm'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
